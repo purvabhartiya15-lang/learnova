@@ -1,0 +1,472 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* Exact fonts observed on jamworks.com */
+  --font-display: "Mulish", "Inter", system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", "Mulish", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  /* Pixel-sampled palette from live Jamworks app screenshots */
+  --canvas: #ffffff;
+  --canvas-tint: none;
+  --surface: #ffffff;
+  --surface-muted: #f4f5f7;
+  --surface-subtle: #f7f8fb;
+  --sidebar-bg: #ffffff;
+  --border-hairline: #eaecf0;
+  --border-strong: #d5d9e2;
+  --ink: #181a26;
+  --ink-muted: #5a5f70;
+  --navy: #1f2a44;
+
+  /* Jamworks signature royal blue, ice-blue pill, and indigo FAB */
+  --accent: #3f67d5;
+  --accent-hover: #3256bc;
+  --accent-ink: #284290;
+  --accent-2: #6c5de8;
+  --accent-3: #92aff9;
+  --accent-soft: #e6eefc;
+  --accent-soft-hover: #d7e2fc;
+  --a11y-fab: #877cf2;
+  --a11y-fab-hover: #7366ea;
+
+  /* Semantic tones (harmonized with JamA11y dashboard) */
+  --warning: #b76e00;
+  --danger: #c84032;
+  --success: #2a784f;
+  --focus-ring: #3f67d5;
+  --chart-4: #1f8a8a;
+
+  /* Flat airy Jamworks elevation */
+  --card-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --card-shadow-hover: 0 4px 12px rgba(16, 24, 40, 0.06);
+}
+
+.dark {
+  --canvas: #0f1117;
+  --canvas-tint: none;
+  --surface: #161923;
+  --surface-muted: #1e2230;
+  --surface-subtle: #1a1e2a;
+  --sidebar-bg: #131620;
+  --border-hairline: #282d3e;
+  --border-strong: #394057;
+  --ink: #f3f5fa;
+  --ink-muted: #a1a8bc;
+  --navy: #101522;
+
+  --accent: #5e84eb;
+  --accent-hover: #7598f2;
+  --accent-ink: #c7d9fd;
+  --accent-2: #8c7ff5;
+  --accent-3: #9bb6fa;
+  --accent-soft: rgba(94, 132, 235, 0.16);
+  --accent-soft-hover: rgba(94, 132, 235, 0.24);
+  --a11y-fab: #877cf2;
+  --a11y-fab-hover: #9a90f7;
+
+  --warning: #f5b942;
+  --danger: #f07167;
+  --success: #4cc38a;
+  --focus-ring: #7598f2;
+  --chart-4: #38b2ac;
+
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --card-shadow-hover: 0 6px 18px rgba(0, 0, 0, 0.38);
+}
+
+.a11y-contrast {
+  --canvas: #000000;
+  --canvas-tint: none;
+  --surface: #0a0a0a;
+  --surface-muted: #171717;
+  --surface-subtle: #121212;
+  --sidebar-bg: #000000;
+  --border-hairline: #ffffff;
+  --border-strong: #ffffff;
+  --ink: #ffffff;
+  --ink-muted: #facc15;
+  --navy: #000000;
+  --accent: #facc15;
+  --accent-hover: #fde047;
+  --accent-ink: #facc15;
+  --accent-2: #facc15;
+  --accent-3: #facc15;
+  --accent-soft: rgba(250, 204, 21, 0.18);
+  --accent-soft-hover: rgba(250, 204, 21, 0.28);
+  --a11y-fab: #facc15;
+  --a11y-fab-hover: #fde047;
+  --warning: #fbbf24;
+  --danger: #ff6b6b;
+  --success: #4ade80;
+  --focus-ring: #facc15;
+  --chart-4: #e5e7eb;
+  --card-shadow: none;
+  --card-shadow-hover: none;
+}
+
+html {
+  background-color: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background-color: var(--canvas);
+  color: var(--ink);
+  min-height: 100vh;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.a11y-dyslexia body,
+.a11y-dyslexia p,
+.a11y-dyslexia li,
+.a11y-dyslexia span,
+.a11y-dyslexia button,
+.a11y-dyslexia input,
+.a11y-dyslexia textarea,
+.a11y-dyslexia select {
+  letter-spacing: 0.035em;
+  word-spacing: 0.1em;
+  line-height: 1.75;
+}
+
+.a11y-reduced-motion *,
+.a11y-reduced-motion *::before,
+.a11y-reduced-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@keyframes viewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.view-enter {
+  animation: viewEnter 170ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Jamworks ultra-clean flat white card surface */
+.surface-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--card-shadow);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.surface-card-interactive:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--card-shadow-hover);
+}
+
+.a11y-contrast .surface-card-interactive:hover {
+  border-color: var(--accent);
+}
+
+.surface-muted {
+  background-color: var(--surface-muted);
+  border: 1px solid var(--border-hairline);
+}
+
+/* Signature Jamworks gradient brand mark (blue -> indigo -> violet) */
+.jw-brand-mark {
+  background: linear-gradient(135deg, #4b91ff 0%, #3f67d5 48%, #7b5cff 100%);
+}
+
+.a11y-contrast .jw-brand-mark {
+  background: #facc15;
+  color: #000000 !important;
+}
+
+/* Subtle brand ribbon hidden in crisp white Jamworks mode */
+.brand-ribbon {
+  height: 0;
+}
+
+/* Signature Jamworks solid royal-blue primary button (e.g., "Start quiz") */
+.cta-vibrant {
+  background-color: var(--accent);
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(63, 103, 213, 0.18);
+  transition: background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+
+.cta-vibrant:hover {
+  background-color: var(--accent-hover);
+  box-shadow: 0 4px 12px rgba(63, 103, 213, 0.24);
+}
+
+.dark .cta-vibrant {
+  background-color: #3f67d5;
+  color: #ffffff;
+}
+
+.dark .cta-vibrant:hover {
+  background-color: #5078e2;
+}
+
+.a11y-contrast .cta-vibrant {
+  background-color: #facc15 !important;
+  color: #000000 !important;
+  border: 2px solid #ffffff;
+  box-shadow: none;
+}
+
+/* Jamworks soft ice-blue quick-action pill ("Quiz Me", "Simplify", etc.) */
+.jw-pill {
+  background-color: var(--accent-soft);
+  color: var(--accent-ink);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.jw-pill:hover {
+  background-color: var(--accent);
+  color: #ffffff;
+}
+
+.a11y-contrast .jw-pill {
+  background-color: #171717;
+  color: #facc15;
+  border: 1px solid #facc15;
+}
+
+.a11y-contrast .jw-pill:hover {
+  background-color: #facc15;
+  color: #000000;
+}
+
+/* Jamworks segmented tab bar track + active royal-blue button */
+.jw-tab-track {
+  background-color: var(--surface-muted);
+  border: 1px solid transparent;
+}
+
+.jw-tab-active {
+  background-color: var(--accent);
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(63, 103, 213, 0.22);
+}
+
+.a11y-contrast .jw-tab-active {
+  background-color: #facc15;
+  color: #000000;
+  border: 1px solid #ffffff;
+}
+
+/* Crisp Jamworks display accent text */
+.gradient-text {
+  color: var(--accent);
+}
+
+.a11y-contrast .gradient-text {
+  color: #facc15;
+}
+
+/* Soft Jamworks blue-indigo left panel for Auth page */
+.auth-grid-bg {
+  background-color: #284290;
+  background-image:
+    radial-gradient(560px 360px at 88% 10%, rgba(146, 175, 249, 0.42), transparent 62%),
+    radial-gradient(480px 340px at 10% 92%, rgba(108, 93, 232, 0.42), transparent 62%),
+    linear-gradient(145deg, #21377d 0%, #3f67d5 58%, #5b55db 100%);
+}
+
+/* Clean faint dot background for visual preview */
+.blueprint-dots {
+  background-color: var(--surface-subtle);
+  background-image: radial-gradient(color-mix(in srgb, var(--accent) 15%, transparent) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+/* Signature Jamworks homepage hero pastel wash:
+   soft blue bottom-left, subtle blush pink right, mostly crisp white center */
+.jw-hero-pastel {
+  background-color: #ffffff;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.12) 48%, rgba(255, 255, 255, 0.96) 92%, #ffffff 100%),
+    radial-gradient(56% 78% at 10% 82%, rgba(135, 198, 254, 0.42) 0%, rgba(150, 198, 244, 0.22) 38%, rgba(255, 255, 255, 0) 72%),
+    radial-gradient(46% 72% at 24% 96%, rgba(146, 175, 249, 0.24) 0%, rgba(255, 255, 255, 0) 68%),
+    radial-gradient(52% 76% at 92% 48%, rgba(255, 125, 192, 0.26) 0%, rgba(255, 194, 218, 0.16) 40%, rgba(255, 255, 255, 0) 72%),
+    radial-gradient(36% 52% at 86% 88%, rgba(255, 229, 190, 0.28) 0%, rgba(255, 255, 255, 0) 70%);
+}
+
+.dark .jw-hero-pastel {
+  background-color: #0f1117;
+  background-image:
+    linear-gradient(180deg, rgba(15, 17, 23, 0.4) 0%, rgba(15, 17, 23, 0) 50%, #0f1117 100%),
+    radial-gradient(54% 72% at 12% 84%, rgba(63, 103, 213, 0.26) 0%, rgba(15, 17, 23, 0) 70%),
+    radial-gradient(48% 68% at 90% 48%, rgba(255, 125, 192, 0.16) 0%, rgba(15, 17, 23, 0) 70%);
+}
+
+.a11y-contrast .jw-hero-pastel {
+  background-image: none;
+  background-color: #000000;
+}
+
+.jw-hero-title {
+  color: #100e20;
+  font-family: var(--font-display);
+  font-size: clamp(2.75rem, 6vw, 4.75rem);
+  font-weight: 800;
+  line-height: 1.06;
+  letter-spacing: -0.032em;
+}
+
+.dark .jw-hero-title {
+  color: #f6f7fb;
+}
+
+.a11y-contrast .jw-hero-title {
+  color: #ffffff;
+}
+
+.a11y-contrast .auth-grid-bg,
+.a11y-contrast .blueprint-dots {
+  background-image: none;
+  background-color: #000000;
+}
+
+/* Active nav item helper */
+.sidebar-nav-active {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.a11y-contrast .sidebar-nav-active {
+  background-color: #facc15;
+  color: #000000;
+}
+
+/* Solid royal-blue active toggle button */
+.btn-accent-solid {
+  background-color: var(--accent);
+  color: #ffffff;
+  transition: background-color 150ms ease, opacity 150ms ease;
+}
+
+.btn-accent-solid:hover {
+  background-color: var(--accent-hover);
+}
+
+.dark .btn-accent-solid {
+  background-color: #3f67d5;
+  color: #ffffff;
+}
+
+.dark .btn-accent-solid:hover {
+  background-color: #5078e2;
+}
+
+.a11y-contrast .btn-accent-solid {
+  background-color: #facc15 !important;
+  color: #000000 !important;
+  border: 2px solid #ffffff;
+}
+
+/* Floating bottom-left Accessibility FAB (signature Jamworks button #877cf2) */
+.jw-a11y-fab {
+  background-color: var(--a11y-fab);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(108, 93, 232, 0.32);
+  transition: background-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+}
+
+.jw-a11y-fab:hover {
+  background-color: var(--a11y-fab-hover);
+  transform: scale(1.05);
+}
+
+.a11y-contrast .jw-a11y-fab {
+  background-color: #facc15;
+  color: #000000;
+  border: 2px solid #ffffff;
+  box-shadow: none;
+}
+
+.text-muted {
+  color: var(--ink-muted);
+}
+
+.a11y-contrast .cta-primary {
+  background-color: #facc15 !important;
+  color: #000000 !important;
+  border: 2px solid #ffffff;
+}
+
+.a11y-contrast .hero-navy {
+  background-color: #000000 !important;
+  border: 2px solid #facc15;
+}
+
+::selection {
+  background-color: var(--accent-soft);
+  color: var(--ink);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--border-strong) 72%, transparent);
+  border-radius: 9999px;
+}
+
+@media print {
+  aside, header, footer, .no-print, .brand-ribbon, .jw-a11y-fab {
+    display: none !important;
+  }
+  body, main {
+    background: #ffffff !important;
+    color: #000000 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
+  .surface-card {
+    border: 1px solid #d5d9e2 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}

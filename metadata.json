@@ -1,0 +1,6 @@
+{
+  "name": "LearnNova — AI-Powered Personalized Engineering Learning",
+  "description": "Adaptive engineering learning platform with prerequisite concept graphs, recurring misconception diagnosis, explainable Gemini AI tutoring, open-ended reasoning evaluation, and persistent accessibility.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

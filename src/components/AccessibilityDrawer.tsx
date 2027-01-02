@@ -260,7 +260,7 @@ export function AccessibilityDrawer({
           )}
 
           <p className="text-xs text-[var(--ink-muted)] leading-relaxed">
-            Try saying: &ldquo;go to learn&rdquo;, &ldquo;open roadmap&rdquo;, &ldquo;open faculty&rdquo;,
+            Try saying: &ldquo;go to learn&rdquo;, &ldquo;open roadmap&rdquo;, &ldquo;open progress&rdquo;,
             &ldquo;dark mode&rdquo;, &ldquo;high contrast&rdquo;, &ldquo;bigger text&rdquo;, or &ldquo;read page&rdquo;.
           </p>
         </section>

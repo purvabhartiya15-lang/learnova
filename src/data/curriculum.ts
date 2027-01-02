@@ -1,4 +1,4 @@
-import { ConceptNode, EngineeringTrack, FacultyInterventionRow } from '../types';
+import { ConceptNode, EngineeringTrack } from '../types';
 
 export const CONCEPT_NODES: ConceptNode[] = [
   {
@@ -572,63 +572,5 @@ export const ENGINEERING_TRACKS: EngineeringTrack[] = [
       sampleApproach:
         'Using the 2% settling rule (t_s ≈ 4*tau), a 400 s settling time implies tau ≈ 100 s. Raising proportional gain speeds up response and reduces steady-state error, but overly high gain pushes heaters into saturation, amplifies sensor noise, introduces phase-lag overshoot, and can risk overheating biological samples.',
     },
-  },
-];
-
-export const INITIAL_FACULTY_COHORT: FacultyInterventionRow[] = [
-  {
-    id: 'fac-1',
-    studentCode: 'EE-27-014',
-    track: 'Circuit Theory',
-    bottleneckConcept: 'Phasors & Complex Impedance',
-    recurringMisconception: 'Adding R, XL, XC as scalar magnitudes',
-    attemptsCount: 4,
-    calibrationRisk: 'Overconfident Error',
-    accessibilityNeeds: 'High Contrast · 125% Text',
-    status: 'Open',
-  },
-  {
-    id: 'fac-2',
-    studentCode: 'ME-27-031',
-    track: 'Mechanics & Statics',
-    bottleneckConcept: 'Shear Force & Bending Moment',
-    recurringMisconception: 'Confusing negative moment with zero stress',
-    attemptsCount: 3,
-    calibrationRisk: 'Repeated Mal-Rule',
-    accessibilityNeeds: 'Screen Reader · Captions',
-    status: 'Open',
-  },
-  {
-    id: 'fac-3',
-    studentCode: 'EE-27-049',
-    track: 'Signals & Control',
-    bottleneckConcept: 'Transient Step Response',
-    recurringMisconception: 'Confusing tau with 50% rise time',
-    attemptsCount: 2,
-    calibrationRisk: 'Hesitant Gap',
-    accessibilityNeeds: 'Dyslexia Spacing',
-    status: 'Scheduled',
-  },
-  {
-    id: 'fac-4',
-    studentCode: 'CS-27-082',
-    track: 'Circuit Theory',
-    bottleneckConcept: 'Complex Algebra & Euler Form',
-    recurringMisconception: 'Ignoring quadrant sign in arctangent phase',
-    attemptsCount: 3,
-    calibrationRisk: 'Overconfident Error',
-    accessibilityNeeds: 'Voice Commands · Keyboard Only',
-    status: 'Open',
-  },
-  {
-    id: 'fac-5',
-    studentCode: 'EE-27-105',
-    track: 'Signals & Control',
-    bottleneckConcept: 'Laplace Transforms & s-Domain',
-    recurringMisconception: 'Dropping initial conditions',
-    attemptsCount: 2,
-    calibrationRisk: 'Hesitant Gap',
-    accessibilityNeeds: 'Standard Defaults',
-    status: 'Resolved',
   },
 ];

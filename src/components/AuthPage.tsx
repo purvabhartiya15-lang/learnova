@@ -3,7 +3,6 @@ import { Eye, EyeOff, SlidersHorizontal, ArrowRight } from 'lucide-react';
 import { AcademicYear } from '../types';
 import {
   LocalUser,
-  UserRole,
   createGuestSession,
   registerLocalAccount,
   signInLocalAccount,
@@ -37,7 +36,6 @@ export function AuthPage({ onAuthenticated, onOpenAccessibility }: AuthPageProps
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<UserRole>('student');
   const [yearLevel, setYearLevel] = useState<AcademicYear>('1st Year');
   const [defaultTrackId, setDefaultTrackId] = useState('circuits');
   const [showPassword, setShowPassword] = useState(false);
@@ -54,7 +52,6 @@ export function AuthPage({ onAuthenticated, onOpenAccessibility }: AuthPageProps
           name,
           email,
           password,
-          role,
           yearLevel,
           defaultTrackId,
         });
@@ -223,7 +220,7 @@ export function AuthPage({ onAuthenticated, onOpenAccessibility }: AuthPageProps
                 <p className="text-xs text-[var(--ink-muted)]">
                   {mode === 'signin'
                     ? 'Enter your email and password to open your workspace.'
-                    : 'Set your role and starting track to personalize diagnostics.'}
+                    : 'Set your academic year and starting track to personalize diagnostics.'}
                 </p>
               </div>
 
@@ -274,7 +271,7 @@ export function AuthPage({ onAuthenticated, onOpenAccessibility }: AuthPageProps
                       autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder={mode === 'signup' ? 'At least 6 characters' : 'Enter password'}
+                      placeholder={mode === 'signup' ? 'At least 8 characters' : 'Enter password'}
                       className="w-full pl-3.5 pr-10 py-2.5 text-sm rounded-xl border border-[var(--border-hairline)] bg-[var(--canvas)] text-[var(--ink)] placeholder:text-[var(--ink-muted)]/60 transition-colors focus:border-[var(--accent)] focus:bg-[var(--surface)]"
                     />
                     <button
@@ -290,38 +287,21 @@ export function AuthPage({ onAuthenticated, onOpenAccessibility }: AuthPageProps
 
                 {mode === 'signup' && (
                   <div className="space-y-3 pt-1">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="space-y-1.5">
-                        <label htmlFor="auth-role" className="block text-xs font-semibold text-[var(--ink)]">
-                          Role
-                        </label>
-                        <select
-                          id="auth-role"
-                          value={role}
-                          onChange={(e) => setRole(e.target.value as UserRole)}
-                          className="w-full px-3 py-2.5 text-xs rounded-xl border border-[var(--border-hairline)] bg-[var(--canvas)] text-[var(--ink)] transition-colors focus:border-[var(--accent)] focus:bg-[var(--surface)]"
-                        >
-                          <option value="student">Student</option>
-                          <option value="faculty">Faculty / Instructor</option>
-                        </select>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <label htmlFor="auth-year" className="block text-xs font-semibold text-[var(--ink)]">
-                          Academic Year
-                        </label>
-                        <select
-                          id="auth-year"
-                          value={yearLevel}
-                          onChange={(e) => setYearLevel(e.target.value as AcademicYear)}
-                          className="w-full px-3 py-2.5 text-xs rounded-xl border border-[var(--border-hairline)] bg-[var(--canvas)] text-[var(--ink)] transition-colors focus:border-[var(--accent)] focus:bg-[var(--surface)]"
-                        >
-                          <option value="1st Year">1st Year</option>
-                          <option value="2nd Year">2nd Year</option>
-                          <option value="3rd Year">3rd Year</option>
-                          <option value="4th Year">4th Year</option>
-                        </select>
-                      </div>
+                    <div className="space-y-1.5">
+                      <label htmlFor="auth-year" className="block text-xs font-semibold text-[var(--ink)]">
+                        Academic Year
+                      </label>
+                      <select
+                        id="auth-year"
+                        value={yearLevel}
+                        onChange={(e) => setYearLevel(e.target.value as AcademicYear)}
+                        className="w-full px-3 py-2.5 text-xs rounded-xl border border-[var(--border-hairline)] bg-[var(--canvas)] text-[var(--ink)] transition-colors focus:border-[var(--accent)] focus:bg-[var(--surface)]"
+                      >
+                        <option value="1st Year">1st Year</option>
+                        <option value="2nd Year">2nd Year</option>
+                        <option value="3rd Year">3rd Year</option>
+                        <option value="4th Year">4th Year</option>
+                      </select>
                     </div>
 
                     <div className="space-y-1.5">

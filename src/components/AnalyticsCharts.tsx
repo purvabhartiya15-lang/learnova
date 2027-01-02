@@ -10,7 +10,6 @@ import {
   ConceptStatus,
   CustomRoadmapModule,
   EngineeringTrack,
-  FacultyInterventionRow,
   QuizAttemptRecord,
 } from '../types';
 
@@ -726,144 +725,7 @@ export function TrackBreakdownChart({
 }
 
 /* -------------------------------------------------------------------------- */
-/* 6. Faculty Charts: Risk Distribution Donut & Accessibility Adoption Bars   */
-/* -------------------------------------------------------------------------- */
-interface CohortRiskChartProps {
-  cohort: FacultyInterventionRow[];
-  liveOverconfidentCount: number;
-}
-
-export function CohortRiskChart({
-  cohort,
-  liveOverconfidentCount,
-}: CohortRiskChartProps) {
-  const segments = [
-    {
-      label: 'Overconfident Error',
-      value:
-        cohort.filter((r) => r.calibrationRisk === 'Overconfident Error').length +
-        liveOverconfidentCount,
-      color: 'var(--danger)',
-    },
-    {
-      label: 'Repeated Mal-Rule',
-      value: cohort.filter((r) => r.calibrationRisk === 'Repeated Mal-Rule').length,
-      color: 'var(--warning)',
-    },
-    {
-      label: 'Hesitant Gap',
-      value: cohort.filter((r) => r.calibrationRisk === 'Hesitant Gap').length,
-      color: 'var(--accent)',
-    },
-  ];
-
-  const total = Math.max(1, segments.reduce((s, x) => s + x.value, 0));
-  const r = 46;
-  const c = 2 * Math.PI * r;
-  let runningOffset = 0;
-
-  return (
-    <div className="flex flex-col sm:flex-row items-center gap-6">
-      <div className="relative w-32 h-32 shrink-0">
-        <svg viewBox="0 0 120 120" className="w-full h-full -rotate-90" role="img" aria-label="Calibration risk distribution donut chart">
-          <circle cx="60" cy="60" r={r} fill="none" stroke="var(--surface-muted)" strokeWidth={16} />
-          {segments.map((seg) => {
-            if (seg.value === 0) return null;
-            const len = (seg.value / total) * c;
-            const el = (
-              <circle
-                key={seg.label}
-                cx="60"
-                cy="60"
-                r={r}
-                fill="none"
-                stroke={seg.color}
-                strokeWidth={16}
-                strokeDasharray={`${len} ${c - len}`}
-                strokeDashoffset={-runningOffset}
-              />
-            );
-            runningOffset += len;
-            return el;
-          })}
-        </svg>
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-          <span className="font-mono font-bold tabular-nums text-lg leading-none">{total}</span>
-          <span className="text-[10px] text-[var(--ink-muted)] mt-0.5">flags</span>
-        </div>
-      </div>
-
-      <div className="flex-1 w-full space-y-2.5 text-xs">
-        {segments.map((seg) => (
-          <div key={seg.label} className="flex items-center justify-between gap-3">
-            <span className="inline-flex items-center gap-2 text-[var(--ink)]">
-              <span
-                className="w-2.5 h-2.5 rounded-sm shrink-0"
-                style={{ backgroundColor: seg.color }}
-                aria-hidden="true"
-              />
-              <span>{seg.label}</span>
-            </span>
-            <span className="font-mono tabular-nums text-[var(--ink-muted)]">
-              {seg.value} ({Math.round((seg.value / total) * 100)}%)
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-export function AccessibilityAdoptionChart({ cohort }: { cohort: FacultyInterventionRow[] }) {
-  const categories = [
-    { label: 'High Contrast / Text Scale', match: ['High Contrast', 'Text'] },
-    { label: 'Screen Reader / Captions', match: ['Screen Reader', 'Captions'] },
-    { label: 'Voice / Keyboard Only', match: ['Voice', 'Keyboard'] },
-    { label: 'Dyslexia Spacing', match: ['Dyslexia'] },
-    { label: 'Standard Defaults', match: ['Standard Defaults'] },
-  ];
-
-  const rows = categories.map((cat) => ({
-    label: cat.label,
-    count: cohort.filter((r) => cat.match.some((m) => r.accessibilityNeeds.includes(m))).length,
-  }));
-  const maxCount = Math.max(1, cohort.length);
-
-  const barColors = [
-    'var(--accent-2)',
-    'var(--accent)',
-    'var(--success)',
-    'var(--warning)',
-    'var(--ink-muted)',
-  ];
-
-  return (
-    <div className="space-y-3">
-      {rows.map((row, idx) => (
-        <div key={row.label} className="space-y-1 text-xs">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[var(--ink)]">{row.label}</span>
-            <span className="font-mono tabular-nums text-[var(--ink-muted)]">
-              {row.count}/{cohort.length} ({Math.round((row.count / maxCount) * 100)}%)
-            </span>
-          </div>
-          <div className="w-full h-2.5 rounded-full bg-[var(--surface-muted)] overflow-hidden">
-            <div
-              className="h-full rounded-full"
-              style={{
-                width: `${Math.max(row.count > 0 ? 6 : 0, (row.count / maxCount) * 100)}%`,
-                backgroundColor: barColors[idx % barColors.length],
-              }}
-            />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/* 7. Roadmap Study Effort by Tier (Horizontal Stacked Allocation Bar)        */
+/* 6. Roadmap Study Effort by Tier (Horizontal Stacked Allocation Bar)        */
 /* -------------------------------------------------------------------------- */
 export function CurriculumEffortChart({ modules }: { modules: CustomRoadmapModule[] }) {
   const tiers: { key: CustomRoadmapModule['tier']; color: string }[] = [
@@ -969,13 +831,6 @@ const CAPABILITY_ROWS: {
     learnNova: 'built-in',
     adaptiveCourseware: 'partial',
     moocVideo: 'partial',
-    standardLms: 'partial',
-  },
-  {
-    capability: 'Faculty bottleneck & early warning view',
-    learnNova: 'built-in',
-    adaptiveCourseware: 'partial',
-    moocVideo: 'missing',
     standardLms: 'partial',
   },
 ];

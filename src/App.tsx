@@ -8,8 +8,6 @@ import {
   BookOpen,
   GitBranch,
   TrendingUp,
-  Users,
-  FileText,
   Menu,
   X,
   Accessibility,
@@ -18,7 +16,6 @@ import {
 import {
   CONCEPT_NODES,
   ENGINEERING_TRACKS,
-  INITIAL_FACULTY_COHORT,
 } from './data/curriculum';
 import {
   AcademicYear,
@@ -27,7 +24,6 @@ import {
   ConceptNode,
   ConceptStatus,
   CustomRoadmap,
-  FacultyInterventionRow,
   QuizAttemptRecord,
   RealWorldSolution,
 } from './types';
@@ -44,8 +40,6 @@ import { OverviewSection } from './components/OverviewSection';
 import { LearnWorkspace } from './components/LearnWorkspace';
 import { RoadmapSection } from './components/RoadmapSection';
 import { ProgressSection } from './components/ProgressSection';
-import { FacultySection } from './components/FacultySection';
-import { ResearchSection } from './components/ResearchSection';
 import { ProblemSolverSection } from './components/ProblemSolverSection';
 import { AIChat } from './components/aichat';
 
@@ -73,19 +67,10 @@ function loadJson<T>(key: string, fallback: T): T {
   }
 }
 
-const STUDENT_NAV_ITEMS: { id: AppTab; label: string }[] = [
+const NAV_ITEMS: { id: AppTab; label: string }[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'solver', label: 'Solver' },
   { id: 'learn', label: 'Learn' },
-  { id: 'roadmap', label: 'Roadmap' },
-  { id: 'progress', label: 'Progress' },
-  { id: 'ai', label: 'AI Assistant' },
-];
-
-const FACULTY_NAV_ITEMS: { id: AppTab; label: string }[] = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'faculty', label: 'Faculty' },
-  { id: 'solver', label: 'Solver' },
   { id: 'roadmap', label: 'Roadmap' },
   { id: 'progress', label: 'Progress' },
   { id: 'ai', label: 'AI Assistant' },
@@ -97,9 +82,7 @@ const TAB_ICON: Record<AppTab, typeof LayoutDashboard> = {
   learn: BookOpen,
   roadmap: GitBranch,
   progress: TrendingUp,
-  faculty: Users,
   ai: Bot,
-  research: FileText,
 };
 
 const TAB_LABEL: Record<AppTab, string> = {
@@ -108,9 +91,7 @@ const TAB_LABEL: Record<AppTab, string> = {
   learn: 'Learn Workspace',
   roadmap: 'Prerequisite Roadmap',
   progress: 'My Progress',
-  faculty: 'Faculty Insights',
   ai: 'AI Assistant',
-  research: 'Research & Standards',
 };
 
 function getInitials(name: string): string {
@@ -122,7 +103,6 @@ function getInitials(name: string): string {
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<LocalUser | null>(() => getActiveSession());
-  const NAV_ITEMS = currentUser?.role === 'faculty' ? FACULTY_NAV_ITEMS : STUDENT_NAV_ITEMS;
   const [activeTab, setActiveTab] = useState<AppTab>('overview');
   const [activeTrackId, setActiveTrackId] = useState<string>('circuits');
   const [activeConceptId, setActiveConceptId] = useState<string>('phasors');
@@ -149,11 +129,6 @@ export default function App() {
   );
   const [solutions, setSolutions] = useState<RealWorldSolution[]>(() =>
     currentUser ? loadJson<RealWorldSolution[]>(userKey(currentUser.id, 'solutions'), []) : []
-  );
-  const [facultyCohort, setFacultyCohort] = useState<FacultyInterventionRow[]>(() =>
-    currentUser
-      ? loadJson<FacultyInterventionRow[]>(userKey(currentUser.id, 'faculty'), INITIAL_FACULTY_COHORT)
-      : INITIAL_FACULTY_COHORT
   );
 
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
@@ -285,29 +260,15 @@ export default function App() {
     }).catch((error) => console.error('Solutions save failed:', error));
   }, [currentUser, solutions, progressLoaded]);
 
-  useEffect(() => {
-    if (!currentUser || !progressLoaded) return;
-
-    if (currentUser.id === 'guest_local') {
-      localStorage.setItem(userKey(currentUser.id, 'faculty'), JSON.stringify(facultyCohort));
-      return;
-    }
-
-    const token = getAuthToken();
-    if (!token) return;
-
-    fetch('/api/progress', {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ dataKey: 'faculty', data: facultyCohort }),
-    }).catch((error) => console.error('Faculty progress save failed:', error));
-  }, [currentUser, facultyCohort, progressLoaded]);
-
 
   async function handleAuthenticated(user: LocalUser) {
+  if (user.role !== 'student') {
+    signOutLocalAccount();
+    setCurrentUser(null);
+    setProgressLoaded(false);
+    return;
+  }
+
   setProgressLoaded(false);
   setCurrentUser(user);
 
@@ -319,9 +280,6 @@ export default function App() {
     setFlaggedTopics(loadJson<string[]>(userKey(user.id, 'flagged'), []));
     setBookmarkedIds(loadJson<string[]>(userKey(user.id, 'bookmarks'), []));
     setSolutions(loadJson<RealWorldSolution[]>(userKey(user.id, 'solutions'), []));
-    setFacultyCohort(
-      loadJson<FacultyInterventionRow[]>(userKey(user.id, 'faculty'), INITIAL_FACULTY_COHORT)
-    );
   } else {
     try {
       const token = getAuthToken();
@@ -344,7 +302,6 @@ export default function App() {
       setFlaggedTopics(progress.flagged || []);
       setBookmarkedIds(progress.bookmarks || []);
       setSolutions(progress.solutions || []);
-      setFacultyCohort(progress.faculty || INITIAL_FACULTY_COHORT);
     } catch (error) {
       console.error('Progress loading failed:', error);
       announce('Could not load saved progress. Please try signing in again.');
@@ -356,7 +313,7 @@ export default function App() {
   const track = ENGINEERING_TRACKS.find((t) => t.id === user.defaultTrackId) ?? ENGINEERING_TRACKS[0];
   setActiveTrackId(track.id);
   setActiveConceptId(track.conceptIds[0]);
-  setActiveTab(user.role === 'faculty' ? 'faculty' : 'overview');
+  setActiveTab('overview');
 
   setProgressLoaded(true);
   announce(`Signed in as ${user.name}.`);
@@ -385,7 +342,6 @@ useEffect(() => {
     setFlaggedTopics([]);
     setBookmarkedIds([]);
     setSolutions([]);
-    setFacultyCohort(INITIAL_FACULTY_COHORT);
     announce('Signed out of LearnNova.');
   }
 
@@ -431,7 +387,7 @@ useEffect(() => {
   function readCurrentSummary() {
     const tabSummaries: Record<AppTab, string> = {
       overview:
-        'LearnNova overview. AI-powered personalized engineering learning with Diagnose, Recommend, Assess, and Adapt loop plus research audit of existing platforms.',
+        'LearnNova overview. AI-powered personalized engineering learning with Diagnose, Recommend, Assess, and Adapt loop.',
       learn:
         'Adaptive learning workspace. Switch between five lesson formats, run interactive engineering labs, take misconception-mapped quizzes with confidence checks, or submit open-ended reasoning.',
       solver:
@@ -440,11 +396,7 @@ useEffect(() => {
         'Prerequisite roadmap view. Inspect cross-subject concept dependencies or generate a custom syllabus roadmap with Gemini.',
       progress:
         'My progress and study plan. View mastery, what to study next, saved concepts, recurring misconceptions, and export your attempt log.',
-      faculty:
-        'Faculty cohort insights. Review weighted prerequisite bottlenecks, overconfident errors, accessibility adoption, and early intervention status.',
       ai: 'AI Assistant. Ask general questions, explore engineering concepts, learn programming, and get explanations from Gemini.',
-      research:
-        'Research basis and accessibility architecture. Four peer-reviewed references supporting inclusive, explainable engineering tutoring.',
     };
     speakText(tabSummaries[activeTab]);
   }
@@ -464,12 +416,6 @@ useEffect(() => {
     } else if (cmd.includes('progress') || cmd.includes('history') || cmd.includes('saved')) {
       setActiveTab('progress');
       announce('Navigated to My Progress.');
-    } else if (cmd.includes('faculty') || cmd.includes('teacher') || cmd.includes('cohort')) {
-      setActiveTab('faculty');
-      announce('Navigated to Faculty Insights.');
-    } else if (cmd.includes('research') || cmd.includes('paper')) {
-      setActiveTab('research');
-      announce('Navigated to Research Basis.');
     } else if (cmd.includes('overview') || cmd.includes('home')) {
       setActiveTab('overview');
       announce('Navigated to Overview.');
@@ -741,9 +687,6 @@ useEffect(() => {
     );
   }
 
-  const SecondaryTabIcon =
-    currentUser.role === 'faculty' ? BookOpen : Users;
-
   const mobileDrawerContent = (
     <div className="flex flex-col h-full">
       <div className="px-5 h-16 flex items-center justify-between border-b border-[var(--border-hairline)] shrink-0">
@@ -801,32 +744,6 @@ useEffect(() => {
         <div className="space-y-1 pt-4 border-t border-[var(--border-hairline)]">
           <button
             type="button"
-            onClick={() => handleNavigate(currentUser.role === 'faculty' ? 'learn' : 'faculty')}
-            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors whitespace-nowrap ${
-              activeTab === (currentUser.role === 'faculty' ? 'learn' : 'faculty')
-                ? 'sidebar-nav-active font-semibold'
-                : 'text-[var(--ink-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink)] font-medium'
-            }`}
-          >
-            <SecondaryTabIcon className="w-4 h-4 shrink-0" />
-            <span className="truncate">
-              {currentUser.role === 'faculty' ? 'Learning Workspace' : 'Faculty Insights'}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleNavigate('research')}
-            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors whitespace-nowrap ${
-              activeTab === 'research'
-                ? 'sidebar-nav-active font-semibold'
-                : 'text-[var(--ink-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink)] font-medium'
-            }`}
-          >
-            <FileText className="w-4 h-4 shrink-0" />
-            <span className="truncate">Research &amp; Standards</span>
-          </button>
-          <button
-            type="button"
             onClick={() => {
               setMobileNavOpen(false);
               setA11yOpen(true);
@@ -852,7 +769,7 @@ useEffect(() => {
               {currentUser.name}
             </div>
             <div className="text-[11px] text-[var(--ink-muted)] truncate">
-              {currentUser.role === 'faculty' ? 'Faculty' : currentUser.yearLevel}
+              {currentUser.yearLevel}
             </div>
           </div>
         </div>
@@ -957,34 +874,6 @@ useEffect(() => {
                 </button>
               );
             })}
-            <button
-              type="button"
-              onClick={() => handleNavigate(currentUser.role === 'faculty' ? 'learn' : 'faculty')}
-              aria-current={
-                activeTab === (currentUser.role === 'faculty' ? 'learn' : 'faculty')
-                  ? 'page'
-                  : undefined
-              }
-              className={`hidden lg:inline-flex text-[14px] transition-colors whitespace-nowrap py-1 ${
-                activeTab === (currentUser.role === 'faculty' ? 'learn' : 'faculty')
-                  ? 'text-[var(--accent)] font-semibold'
-                  : 'text-[var(--ink)]/85 hover:text-[var(--accent)] font-medium'
-              }`}
-            >
-              {currentUser.role === 'faculty' ? 'Learn' : 'Faculty'}
-            </button>
-            <button
-              type="button"
-              onClick={() => handleNavigate('research')}
-              aria-current={activeTab === 'research' ? 'page' : undefined}
-              className={`hidden lg:inline-flex text-[14px] transition-colors whitespace-nowrap py-1 ${
-                activeTab === 'research'
-                  ? 'text-[var(--accent)] font-semibold'
-                  : 'text-[var(--ink)]/85 hover:text-[var(--accent)] font-medium'
-              }`}
-            >
-              Research
-            </button>
           </nav>
 
           {/* Right: Circular accessibility icon + circular initials avatar menu */}
@@ -1029,28 +918,10 @@ useEffect(() => {
                       {currentUser.name}
                     </div>
                     <div className="text-[var(--ink-muted)] mt-0.5 truncate">
-                      {currentUser.role === 'faculty' ? 'Faculty' : currentUser.yearLevel}
+                      {currentUser.yearLevel}
                     </div>
                   </div>
                   <div className="py-1.5">
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => handleNavigate(currentUser.role === 'faculty' ? 'learn' : 'faculty')}
-                      className="w-full flex items-center gap-2.5 px-4 py-2 text-left text-[var(--ink)] hover:bg-[var(--surface-muted)] transition-colors"
-                    >
-                      <SecondaryTabIcon className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
-                      <span>{currentUser.role === 'faculty' ? 'Learning Workspace' : 'Faculty Insights'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => handleNavigate('research')}
-                      className="w-full flex items-center gap-2.5 px-4 py-2 text-left text-[var(--ink)] hover:bg-[var(--surface-muted)] transition-colors"
-                    >
-                      <FileText className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
-                      <span>Research &amp; Standards</span>
-                    </button>
                     <button
                       type="button"
                       role="menuitem"
@@ -1196,21 +1067,6 @@ useEffect(() => {
               />
             )}
 
-            {activeTab === 'faculty' && (
-              <FacultySection
-                cohort={facultyCohort}
-                onUpdateStatus={(id, status) =>
-                  setFacultyCohort((prev) =>
-                    prev.map((row) => (row.id === id ? { ...row, status } : row))
-                  )
-                }
-                attempts={attempts}
-                concepts={CONCEPT_NODES}
-                misconceptionCounts={misconceptionCounts}
-              />
-            )}
-
-            {activeTab === 'research' && <ResearchSection />}
             {activeTab === 'ai' && <AIChat />}
         </div>
       </main>
@@ -1219,23 +1075,9 @@ useEffect(() => {
       <footer className="border-t border-[var(--border-hairline)] bg-[var(--surface)] mt-8">
         <div className="max-w-[1340px] mx-auto px-4 sm:px-7 py-5 pb-16 sm:pb-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-[var(--ink-muted)]">
           <div className="sm:pl-14">
-            LearnNova · Signed in as <strong className="text-[var(--ink)]">{currentUser.name}</strong> ({currentUser.role === 'faculty' ? 'Faculty' : currentUser.yearLevel})
+            LearnNova · Signed in as <strong className="text-[var(--ink)]">{currentUser.name}</strong> ({currentUser.yearLevel})
           </div>
           <div className="flex flex-wrap items-center gap-5">
-            <button
-              type="button"
-              onClick={() => handleNavigate(currentUser.role === 'faculty' ? 'learn' : 'faculty')}
-              className="hover:text-[var(--accent)] hover:underline whitespace-nowrap"
-            >
-              {currentUser.role === 'faculty' ? 'Learning Workspace' : 'Faculty Insights'}
-            </button>
-            <button
-              type="button"
-              onClick={() => handleNavigate('research')}
-              className="hover:text-[var(--accent)] hover:underline whitespace-nowrap"
-            >
-              Research &amp; Standards
-            </button>
             <button
               type="button"
               onClick={() => setA11yOpen(true)}

@@ -28,6 +28,7 @@ const db = mysql.createPool({
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
+  allowPublicKeyRetrieval: true,
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0,
@@ -87,15 +88,35 @@ async function getAuthenticatedUserId(
   const tokenHash = createHash("sha256").update(token).digest("hex");
 
   const [rows] = await db.execute(
-    `SELECT user_id
-     FROM user_sessions
-     WHERE token_hash = ? AND expires_at > NOW()`,
+    `SELECT s.user_id
+     FROM user_sessions s
+     INNER JOIN users u ON u.id = s.user_id
+     WHERE s.token_hash = ?
+       AND s.expires_at > NOW()
+       AND u.role = 'student'`,
     [tokenHash]
   );
 
   const sessions = rows as { user_id: string }[];
 
   return sessions.length > 0 ? sessions[0].user_id : null;
+}
+
+function logSafeDbError(context: string, error: unknown) {
+  const err = error as {
+    name?: string;
+    code?: string;
+    errno?: number;
+    sqlState?: string;
+    message?: string;
+  };
+  console.error(`[DB] ${context}:`, {
+    name: err?.name || "Error",
+    code: err?.code,
+    errno: err?.errno,
+    sqlState: err?.sqlState,
+    message: err?.message || String(error),
+  });
 }
 function isTransientGeminiError(err: unknown): boolean {
   const message = err instanceof Error ? err.message.toLowerCase() : "";
@@ -195,7 +216,7 @@ app.get("/api/health", async (_req, res) => {
       databaseConnected: true,
     });
   } catch (error) {
-    console.error("Database connection failed:", error);
+    logSafeDbError("Database connection failed", error);
 
     res.status(500).json({
       ok: false,
@@ -206,8 +227,10 @@ app.get("/api/health", async (_req, res) => {
 });
 
 app.post("/api/auth/register", async (req, res) => {
+  let connection: mysql.PoolConnection | null = null;
   try {
-    const { name, email, password, role, yearLevel, defaultTrackId } = req.body;
+    const { name, email, password, role, yearLevel, defaultTrackId } =
+      req.body ?? {};
 
     const cleanName = String(name || "").trim();
     const cleanEmail = String(email || "").trim().toLowerCase();
@@ -216,7 +239,16 @@ app.post("/api/auth/register", async (req, res) => {
       return res.status(400).json({ error: "Please enter your full name." });
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    if (cleanName.length > 100) {
+      return res
+        .status(400)
+        .json({ error: "Full name must be 100 characters or fewer." });
+    }
+
+    if (
+      cleanEmail.length > 255 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)
+    ) {
       return res.status(400).json({ error: "Please enter a valid email." });
     }
 
@@ -224,20 +256,10 @@ app.post("/api/auth/register", async (req, res) => {
       return res.status(400).json({ error: "Password must be at least 8 characters." });
     }
 
-    if (role !== "student" && role !== "faculty") {
-      return res.status(400).json({ error: "Invalid account role." });
+    if (role !== undefined && role !== "student") {
+      return res.status(400).json({ error: "Only student accounts can register." });
     }
-
-    const [existing] = await db.execute(
-      "SELECT id FROM users WHERE email = ?",
-      [cleanEmail]
-    );
-
-    if ((existing as any[]).length > 0) {
-      return res.status(409).json({
-        error: "An account with this email already exists. Please sign in.",
-      });
-    }
+    const safeRole = "student";
 
     const id = `usr_${randomBytes(16).toString("hex")}`;
     const passwordHash = await hashPassword(password);
@@ -246,30 +268,49 @@ app.post("/api/auth/register", async (req, res) => {
 
     const validYears = ["1st Year", "2nd Year", "3rd Year", "4th Year"];
     const safeYearLevel = validYears.includes(yearLevel) ? yearLevel : "1st Year";
+    const trimmedTrackId =
+      typeof defaultTrackId === "string" ? defaultTrackId.trim() : "";
     const safeTrackId =
-      typeof defaultTrackId === "string" && defaultTrackId.length <= 100
-        ? defaultTrackId
+      trimmedTrackId.length > 0 && trimmedTrackId.length <= 100
+        ? trimmedTrackId
         : "circuits";
 
-    await db.execute(
+    connection = await db.getConnection();
+    await connection.beginTransaction();
+
+    const [existing] = await connection.execute(
+      "SELECT id FROM users WHERE email = ?",
+      [cleanEmail]
+    );
+
+    if ((existing as any[]).length > 0) {
+      await connection.rollback();
+      return res.status(409).json({
+        error: "An account with this email already exists. Please sign in.",
+      });
+    }
+
+    await connection.execute(
       `INSERT INTO users
        (id, name, email, password_hash, role, year_level, default_track_id)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [id, cleanName, cleanEmail, passwordHash, role, safeYearLevel, safeTrackId]
+      [id, cleanName, cleanEmail, passwordHash, safeRole, safeYearLevel, safeTrackId]
     );
 
-    await db.execute(
+    await connection.execute(
       `INSERT INTO user_sessions (token_hash, user_id, expires_at)
        VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 7 DAY))`,
       [tokenHash, id]
     );
+
+    await connection.commit();
 
     return res.status(201).json({
       user: {
         id,
         name: cleanName,
         email: cleanEmail,
-        role,
+        role: safeRole,
         yearLevel: safeYearLevel,
         defaultTrackId: safeTrackId,
         createdAt: new Date().toISOString(),
@@ -277,13 +318,35 @@ app.post("/api/auth/register", async (req, res) => {
       token,
     });
   } catch (error) {
-    console.error("Registration error:", error);
+    if (connection) {
+      try {
+        await connection.rollback();
+      } catch (rollbackError) {
+        logSafeDbError("Registration rollback error", rollbackError);
+      }
+    }
+
+    const dbErr = error as { code?: string };
+    if (dbErr?.code === "ER_DUP_ENTRY") {
+      return res.status(409).json({
+        error: "An account with this email already exists. Please sign in.",
+      });
+    }
+    if (dbErr?.code === "ER_DATA_TOO_LONG") {
+      return res.status(400).json({
+        error: "One or more input fields exceed the allowed length.",
+      });
+    }
+
+    logSafeDbError("Registration error", error);
     return res.status(500).json({ error: "Registration failed. Please try again." });
+  } finally {
+    connection?.release();
   }
 });
 app.post("/api/auth/login", async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body ?? {};
 
     const cleanEmail = String(email || "").trim().toLowerCase();
 
@@ -321,6 +384,12 @@ app.post("/api/auth/login", async (req, res) => {
       });
     }
 
+    if (account.role !== "student") {
+      return res.status(403).json({
+        error: "Only student accounts can sign in.",
+      });
+    }
+
     const token = randomBytes(32).toString("hex");
     const tokenHash = createHash("sha256").update(token).digest("hex");
 
@@ -343,7 +412,7 @@ app.post("/api/auth/login", async (req, res) => {
       token,
     });
   } catch (error) {
-    console.error("Login error:", error);
+    logSafeDbError("Login error", error);
     return res.status(500).json({
       error: "Login failed. Please try again.",
     });
@@ -358,7 +427,10 @@ app.get("/api/progress", async (req, res) => {
     }
 
     const [rows] = await db.execute(
-      "SELECT data_key, data_json FROM user_progress WHERE user_id = ?",
+      `SELECT data_key, data_json
+       FROM user_progress
+       WHERE user_id = ?
+         AND data_key IN ('attempts', 'roadmaps', 'flagged', 'bookmarks', 'solutions')`,
       [userId]
     );
 
@@ -370,7 +442,7 @@ app.get("/api/progress", async (req, res) => {
 
     return res.json({ progress });
   } catch (error) {
-    console.error("Progress loading error:", error);
+    logSafeDbError("Progress loading error", error);
     return res.status(500).json({ error: "Could not load progress." });
   }
 });
@@ -390,7 +462,6 @@ app.put("/api/progress", async (req, res) => {
       "flagged",
       "bookmarks",
       "solutions",
-      "faculty",
     ];
 
     if (!allowedKeys.includes(dataKey)) {
@@ -410,7 +481,7 @@ app.put("/api/progress", async (req, res) => {
 
     return res.json({ success: true });
   } catch (error) {
-    console.error("Progress saving error:", error);
+    logSafeDbError("Progress saving error", error);
     return res.status(500).json({ error: "Could not save progress." });
   }
 });
@@ -747,16 +818,12 @@ app.post("/api/ai/diagnose", async (req, res) => {
                 required: ["step", "reason", "estimatedMinutes"],
               },
             },
-            facultyFlagRecommended: { type: "boolean" },
-            facultyNote: { type: "string" },
           },
           required: [
             "rootCauseSummary",
             "calibrationAlert",
             "priorityAction",
             "recommendedSequence",
-            "facultyFlagRecommended",
-            "facultyNote",
           ],
         },
       },

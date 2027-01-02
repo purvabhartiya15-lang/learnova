@@ -1,4 +1,4 @@
-export type AppTab = 'overview' | 'learn' | 'solver' | 'roadmap' | 'progress' | 'faculty' | 'research' | 'ai';
+export type AppTab = 'overview' | 'learn' | 'solver' | 'roadmap' | 'progress' | 'ai';
 
 export type AcademicYear = '1st Year' | '2nd Year' | '3rd Year' | '4th Year';
 
@@ -157,8 +157,6 @@ export interface GeminiDiagnosis {
     reason: string;
     estimatedMinutes: number;
   }[];
-  facultyFlagRecommended: boolean;
-  facultyNote: string;
 }
 
 export interface PlatformFlawItem {
@@ -171,30 +169,6 @@ export interface PlatformFlawItem {
   learnNovaFix: string;
   targetTab: AppTab;
   targetActionLabel: string;
-}
-
-export interface ResearchPaper {
-  number: string;
-  title: string;
-  authors: string;
-  venue: string;
-  year: string;
-  doiOrUrl: string;
-  doiLabel: string;
-  summary: string;
-  designImplication: string;
-}
-
-export interface FacultyInterventionRow {
-  id: string;
-  studentCode: string;
-  track: string;
-  bottleneckConcept: string;
-  recurringMisconception: string;
-  attemptsCount: number;
-  calibrationRisk: 'Overconfident Error' | 'Hesitant Gap' | 'Repeated Mal-Rule';
-  accessibilityNeeds: string;
-  status: 'Open' | 'Scheduled' | 'Resolved';
 }
 
 export interface RealWorldSolution {

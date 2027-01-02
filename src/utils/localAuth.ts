@@ -1,7 +1,7 @@
 
 import { AcademicYear } from '../types';
 
-export type UserRole = 'student' | 'faculty';
+export type UserRole = 'student';
 
 export interface LocalUser {
   id: string;
@@ -30,12 +30,13 @@ export function getActiveSession(): LocalUser | null {
     const parsed = JSON.parse(raw) as Partial<LocalUser>;
 
     if (!parsed.id || !parsed.email || !parsed.name) return null;
+    if (parsed.role && parsed.role !== 'student') return null;
 
     return {
       id: parsed.id,
       name: parsed.name,
       email: parsed.email,
-      role: parsed.role === 'faculty' ? 'faculty' : 'student',
+      role: 'student',
       yearLevel: parsed.yearLevel || '1st Year',
       defaultTrackId: parsed.defaultTrackId || 'circuits',
       createdAt: parsed.createdAt || new Date().toISOString(),
@@ -62,7 +63,6 @@ export async function registerLocalAccount(input: {
   name: string;
   email: string;
   password: string;
-  role: UserRole;
   yearLevel: AcademicYear;
   defaultTrackId: string;
 }): Promise<{ user?: LocalUser; error?: string }> {
@@ -89,7 +89,7 @@ export async function registerLocalAccount(input: {
         name: cleanName,
         email: cleanEmail,
         password: input.password,
-        role: input.role,
+        role: 'student',
         yearLevel: input.yearLevel,
         defaultTrackId: input.defaultTrackId,
       }),
@@ -134,6 +134,10 @@ export async function signInLocalAccount(input: {
 
     if (!response.ok || !result.user || !result.token) {
       return { error: result.error || 'Sign-in failed. Please try again.' };
+    }
+
+    if (result.user.role !== 'student') {
+      return { error: 'Only student accounts can sign in.' };
     }
 
     localStorage.setItem(TOKEN_KEY, result.token);
